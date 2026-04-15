@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Dashboard - AutoParts Pro</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.4s ease; }
+
+    /* Products Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .product-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: all var(--transition);
+      cursor: pointer;
+    }
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-light);
+    }
+    .product-card-img {
+      height: 140px;
+      background: var(--bg-hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      color: var(--text-muted);
+      position: relative;
+      overflow: hidden;
+    }
+    .product-card-img::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(230,57,70,0.1) 0%, transparent 70%);
+    }
+    .product-card-body { padding: 1rem; }
+    .product-card-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+    .product-card-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    .product-card-price {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+    .product-card-stock {
+      font-size: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Cart Sidebar */
+    .cart-sidebar {
+      position: fixed;
+      right: -420px;
+      top: 0; bottom: 0;
+      width: 420px;
+      max-width: 95vw;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: var(--shadow-lg);
+    }
+    .cart-sidebar.open { right: 0; }
+    .cart-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 199;
+      display: none;
+    }
+    .cart-overlay.show { display: block; }
+    .cart-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cart-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.5rem;
+    }
+    .cart-footer {
+      padding: 1.25rem 1.5rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    /* Cart badge */
+    .cart-badge {
+      position: absolute;
+      top: -6px; right: -6px;
+      width: 18px; height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      animation: pulse 2s infinite;
+    }
+
+    /* Order history */
+    .order-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 0.875rem;
+      transition: all var(--transition);
+    }
+    .order-card:hover { border-color: var(--border-light); box-shadow: var(--shadow); }
+    .order-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 50% 80% at 80% 50%, rgba(230,57,70,0.12) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero-banner-icon {
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      font-size: 12rem;
+      color: var(--accent);
+      opacity: 0.04;
+      transform: rotate(-10deg);
+    }
+    .hero-banner h2 {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .hero-banner p {
+      color: var(--text-secondary);
+      margin-bottom: 1.25rem;
+    }
+
+    /* Customer Stats */
+    .cust-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+    @media(max-width:600px){ .cust-stats{grid-template-columns:1fr;} .products-grid{grid-template-columns:1fr 1fr;} }
+    @media(max-width:400px){ .products-grid{grid-template-columns:1fr;} }
+
+    /* Category pills */
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-car-side"></i></div>
+      <div>
+        <div class="logo-text">AutoParts Pro</div>
+        <div class="logo-sub">Customer Portal</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu</div>
+      <button class="nav-item active" onclick="showSection('shop')">
+        <i class="fas fa-shop"></i> Shop Parts
+      </button>
+      <button class="nav-item" onclick="showSection('orders')">
+        <i class="fas fa-receipt"></i> My Orders
+      </button>
+      <button class="nav-item" onclick="showSection('profile')">
+        <i class="fas fa-user"></i> My Profile
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.875rem;">
+        <div class="avatar" id="custAvatar">C</div>
+        <div>
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary)" id="custName">Customer</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">Customer Account</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()"></button>
+        <span style="font-size:0.75rem;color:var(--text-muted)">Theme</span>
+        <button class="btn btn-sm" onclick="logout()" style="margin-left:auto">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <div id="pageHeading" class="page-title" style="font-size:1.3rem">Shop Parts</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <div style="position:relative">
+          <button class="btn-icon btn" onclick="openCart()">
+            <i class="fas fa-cart-shopping"></i>
+            <span class="cart-badge" id="cartBadge" style="display:none">0</span>
+          </button>
+        </div>
+        <div class="avatar" id="topCustAvatar">C</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ===== SHOP SECTION ===== -->
+      <section class="section active" id="section-shop">
+        <div class="hero-banner">
+          <div class="hero-banner-icon"><i class="fas fa-car"></i></div>
+          <h2>Find the Right Part for Your Car</h2>
+          <p>Premium quality spare parts at competitive prices. Fast delivery across India.</p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+            <div class="search-bar" style="max-width:360px">
+              <i class="fas fa-search"></i>
+              <input type="text" class="input" placeholder="Search parts, brands, SKU..." id="shopSearch" oninput="filterShop()">
+            </div>
+            <button class="btn btn-primary" onclick="filterShop()">
+              <i class="fas fa-search"></i> Search
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="category-pills" id="categoryPills">
+          <button class="filter-chip active" onclick="setCatFilter('', this)"><i class="fas fa-th"></i> All Parts</button>
+          <button class="filter-chip" onclick="setCatFilter('Engine', this)"><i class="fas fa-cog"></i> Engine</button>
+          <button class="filter-chip" onclick="setCatFilter('Brakes', this)"><i class="fas fa-circle-stop"></i> Brakes</button>
+          <button class="filter-chip" onclick="setCatFilter('Suspension', this)"><i class="fas fa-arrows-up-down"></i> Suspension</button>
+          <button class="filter-chip" onclick="setCatFilter('Electrical', this)"><i class="fas fa-bolt"></i> Electrical</button>
+          <button class="filter-chip" onclick="setCatFilter('Filters', this)"><i class="fas fa-filter"></i> Filters</button>
+          <button class="filter-chip" onclick="setCatFilter('Transmission', this)"><i class="fas fa-gear"></i> Transmission</button>
+          <button class="filter-chip" onclick="setCatFilter('Body', this)"><i class="fas fa-car-side"></i> Body</button>
+          <button class="filter-chip" onclick="setCatFilter('Cooling', this)"><i class="fas fa-temperature-low"></i> Cooling</button>
+          <button class="filter-chip" onclick="setCatFilter('Steering', this)"><i class="fas fa-steering-wheel"></i> Steering</button>
+          <button class="filter-chip" onclick="setCatFilter('Exhaust', this)"><i class="fas fa-wind"></i> Exhaust</button>
+        </div>
+
+        <div id="productsGrid" class="products-grid"></div>
+        <div id="shopLoader" class="loader"><div class="spinner"></div></div>
+      </section>
+
+      <!-- ===== ORDERS SECTION ===== -->
+      <section class="section" id="section-orders">
+        <div style="margin-bottom:1.25rem">
+          <h2 class="page-title">My Orders</h2>
+        </div>
+
+        <!-- Customer Stats -->
+        <div class="cust-stats">
+          <div class="stat-card blue">
+            <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+            <div class="stat-value" id="myTotalOrders">0</div>
+            <div class="stat-label">Total Orders</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fas fa-box"></i></div>
+            <div class="stat-value" id="myDelivered">0</div>
+            <div class="stat-label">Delivered</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fas fa-indian-rupee-sign"></i></div>
+            <div class="stat-value" id="myTotalSpent">₹0</div>
+            <div class="stat-label">Total Spent</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:1rem">
+          <div class="search-bar" style="max-width:300px">
+            <i class="fas fa-search"></i>
+            <input type="text" class="input" placeholder="Search your orders..." id="myOrderSearch" oninput="filterMyOrders()">
+          </div>
+        </div>
+
+        <div id="myOrdersList"></div>
+      </section>
+
+      <!-- ===== PROFILE SECTION ===== -->
+      <section class="section" id="section-profile">
+        <h2 class="page-title" style="margin-bottom:1.25rem">My Profile</h2>
+        <div class="card" style="max-width:600px">
+          <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem">
+            <div class="avatar" style="width:72px;height:72px;font-size:1.8rem" id="profileAvatar">C</div>
+            <div>
+              <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:700" id="profileName">Customer</div>
+              <div style="color:var(--text-muted);font-size:0.875rem" id="profileEmail">-</div>
+              <span class="badge badge-blue" style="margin-top:0.25rem">Customer Account</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:1rem">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="pName" class="input">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="text" id="pPhone" class="input">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" id="pEmail" class="input" readonly style="opacity:0.6">
+            </div>
+            <div class="form-group">
+              <label class="form-label">City</label>
+              <input type="text" id="pCity" class="input">
+            </div>
+            <button class="btn btn-primary" onclick="toast('Profile update requires backend connection', 'info')">
+              <i class="fas fa-save"></i> Save Changes
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Cart Overlay -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+
+<!-- Cart Sidebar -->
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <div>
+      <h3 style="font-family:var(--font-display);font-size:1.2rem">Shopping Cart</h3>
+      <div style="font-size:0.8rem;color:var(--text-muted)" id="cartCount">0 items</div>
+    </div>
+    <button class="btn-icon btn" onclick="closeCart()"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="cart-body" id="cartBody"></div>
+  <div class="cart-footer">
+    <div style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;font-size:0.875rem">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Subtotal</span><span id="cSubtotal">₹0</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Tax (18%)</span><span id="cTax">₹0</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Shipping</span><span id="cShipping">₹0</span></div>
+      <div class="divider"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem"><span>Total</span><span style="color:var(--accent)" id="cTotal">₹0</span></div>
+    </div>
+    <button class="btn btn-primary btn-lg w-full" onclick="openCheckout()">
+      <i class="fas fa-credit-card"></i> Proceed to Checkout
+    </button>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <h3 class="section-title"><i class="fas fa-credit-card" style="color:var(--accent);margin-right:0.5rem"></i>Checkout</h3>
+      <button class="btn-icon btn" onclick="closeModal('checkoutModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div style="background:var(--bg-hover);border-radius:var(--radius-sm);padding:1rem">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.5rem">Order Summary</div>
+        <div id="checkoutItemsList" style="font-size:0.875rem"></div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span style="color:var(--accent)" id="checkoutTotal">₹0</span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Your Name *</label>
+          <input type="text" id="coName" class="input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" id="coEmail" class="input">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" id="coPhone" class="input" placeholder="+91 XXXXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select id="coPayment" class="select">
+            <option value="upi">UPI</option>
+            <option value="card">Credit/Debit Card</option>
+            <option value="cash">Cash on Delivery</option>
+            <option value="netbanking">Net Banking</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Street Address</label>
+        <input type="text" id="coStreet" class="input" placeholder="House no., Street, Area">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City</label>
+          <input type="text" id="coCity" class="input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pincode</label>
+          <input type="text" id="coPincode" class="input">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Special Instructions</label>
+        <textarea id="coNotes" class="textarea" rows="2" placeholder="Any special delivery instructions..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" onclick="placeOrder()">
+        <i class="fas fa-check-circle"></i> Confirm Order
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Product Detail Modal -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <h3 class="section-title" id="productModalTitle">Product Details</h3>
+      <button class="btn-icon btn" onclick="closeModal('productModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="productModalContent"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/utils.js"></script>
+<script src="../js/charts.js"></script>
+<script>
+initTheme();
+requireAuth('customer');
+const user = getUser();
+if (user) {
+  document.getElementById('custName').textContent = user.name;
+  document.getElementById('custAvatar').textContent = getInitials(user.name);
+  document.getElementById('topCustAvatar').textContent = getInitials(user.name);
+  document.getElementById('profileAvatar').textContent = getInitials(user.name);
+  document.getElementById('profileName').textContent = user.name;
+  document.getElementById('profileEmail').textContent = user.email;
+  document.getElementById('pName').value = user.name;
+  document.getElementById('pEmail').value = user.email;
+  document.getElementById('pPhone').value = user.phone || '';
+}
+
+let shopProducts = [], cart = [], selectedCat = '', myOrders = [];
+
+const catIcons = {
+  Engine: 'fa-cog', Brakes: 'fa-circle-stop', Suspension: 'fa-arrows-up-down',
+  Electrical: 'fa-bolt', Body: 'fa-car-side', Transmission: 'fa-gear',
+  Exhaust: 'fa-wind', Cooling: 'fa-temperature-low', Steering: 'fa-steering-wheel',
+  Filters: 'fa-filter'
+};
+
+// Get realistic car part SVG images by category
+function getPartImageSVG(category, uniqueId = '') {
+  const uid = uniqueId || Math.random().toString(36).substr(2, 9);
+  const svgs = {
+    Engine: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="eng${uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" /><stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" /></linearGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><circle cx="100" cy="100" r="60" fill="url(#eng${uid})"/><circle cx="100" cy="100" r="50" fill="none" stroke="#333" stroke-width="3"/><rect x="90" y="60" width="20" height="40" fill="#666"/><circle cx="100" cy="70" r="8" fill="#333"/><path d="M 70 100 Q 60 90 50 100 Q 60 110 70 100" fill="#555" stroke="#333" stroke-width="2"/><path d="M 130 100 Q 140 90 150 100 Q 140 110 130 100" fill="#555" stroke="#333" stroke-width="2"/></svg>`,
+    
+    Brakes: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="brk${uid}"><stop offset="0%" style="stop-color:#888;stop-opacity:1" /><stop offset="100%" style="stop-color:#333;stop-opacity:1" /></radialGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><circle cx="100" cy="100" r="75" fill="url(#brk${uid})"/><circle cx="100" cy="100" r="65" fill="none" stroke="#555" stroke-width="2"/><circle cx="100" cy="100" r="45" fill="none" stroke="#777" stroke-width="3"/><line x1="100" y1="40" x2="100" y2="30" stroke="#999" stroke-width="3"/><line x1="100" y1="170" x2="100" y2="180" stroke="#999" stroke-width="3"/><line x1="30" y1="100" x2="20" y2="100" stroke="#999" stroke-width="3"/><line x1="170" y1="100" x2="180" y2="100" stroke="#999" stroke-width="3"/></svg>`,
+    
+    Suspension: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#1a1a1a"/><path d="M 100 40 Q 110 60 100 80 Q 90 60 100 40" fill="#FF6B6B" stroke="#CC0000" stroke-width="2"/><path d="M 100 120 Q 110 140 100 160 Q 90 140 100 120" fill="#FF6B6B" stroke="#CC0000" stroke-width="2"/><rect x="80" y="80" width="40" height="40" fill="#444" stroke="#666" stroke-width="2" rx="3"/><circle cx="70" cy="100" r="12" fill="#666" stroke="#999" stroke-width="2"/><circle cx="130" cy="100" r="12" fill="#666" stroke="#999" stroke-width="2"/></svg>`,
+    
+    Electrical: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bat${uid}" x1="0" y1="0" x2="0" y2="100%"><stop offset="0%" style="stop-color:#00AA44;stop-opacity:1" /><stop offset="100%" style="stop-color:#007733;stop-opacity:1" /></linearGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><rect x="60" y="50" width="80" height="110" fill="url(#bat${uid})" stroke="#333" stroke-width="3" rx="5"/><rect x="85" y="40" width="30" height="15" fill="#999" stroke="#666" stroke-width="2" rx="2"/><line x1="75" y1="80" x2="125" y2="80" stroke="#fff" stroke-width="2"/><line x1="75" y1="100" x2="125" y2="100" stroke="#fff" stroke-width="2"/><line x1="75" y1="120" x2="125" y2="120" stroke="#fff" stroke-width="2"/></svg>`,
+    
+    Filters: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="filt${uid}" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#666"/></pattern></defs><rect width="200" height="200" fill="#1a1a1a"/><rect x="50" y="30" width="100" height="140" fill="url(#filt${uid})" stroke="#444" stroke-width="2" rx="3"/><ellipse cx="100" cy="30" rx="50" ry="8" fill="#666" stroke="#333" stroke-width="2"/><rect x="70" y="20" width="60" height="12" fill="#999" stroke="#666" stroke-width="1"/><path d="M 60 80 L 50 100 M 140 80 L 150 100" stroke="#777" stroke-width="3"/></svg>`,
+    
+    Transmission: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="gear${uid}"><stop offset="0%" style="stop-color:#888;stop-opacity:1" /><stop offset="100%" style="stop-color:#333;stop-opacity:1" /></radialGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><circle cx="100" cy="100" r="50" fill="url(#gear${uid})"/><circle cx="100" cy="100" r="35" fill="#1a1a1a"/><circle cx="100" cy="100" r="8" fill="#666"/><polygon points="100,50 110,65 105,70 95,70 90,65" fill="#555" stroke="#777" stroke-width="1"/><polygon points="100,150 110,135 105,130 95,130 90,135" fill="#555" stroke="#777" stroke-width="1"/><polygon points="50,100 65,110 70,105 70,95 65,90" fill="#555" stroke="#777" stroke-width="1"/><polygon points="150,100 135,110 130,105 130,95 135,90" fill="#555" stroke="#777" stroke-width="1"/></svg>`,
+    
+    Exhaust: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#1a1a1a"/><path d="M 50 100 L 80 80 L 100 90 L 150 60" fill="none" stroke="#888" stroke-width="6" stroke-linecap="round"/><path d="M 50 100 L 80 120 L 100 110 L 150 140" fill="none" stroke="#888" stroke-width="6" stroke-linecap="round"/><circle cx="150" cy="60" r="12" fill="#555" stroke="#777" stroke-width="2"/><circle cx="150" cy="140" r="12" fill="#555" stroke="#777" stroke-width="2"/><path d="M 40 95 L 50 100 L 40 105 Z" fill="#999"/></svg>`,
+    
+    Cooling: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="cool${uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#00CCFF;stop-opacity:1" /><stop offset="100%" style="stop-color:#0099CC;stop-opacity:1" /></linearGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><rect x="40" y="40" width="120" height="120" fill="url(#cool${uid})" stroke="#333" stroke-width="2" rx="5"/><line x1="70" y1="40" x2="70" y2="160" stroke="#1a1a1a" stroke-width="2"/><line x1="100" y1="40" x2="100" y2="160" stroke="#1a1a1a" stroke-width="2"/><line x1="130" y1="40" x2="130" y2="160" stroke="#1a1a1a" stroke-width="2"/><line x1="40" y1="70" x2="160" y2="70" stroke="#1a1a1a" stroke-width="2"/><line x1="40" y1="100" x2="160" y2="100" stroke="#1a1a1a" stroke-width="2"/><line x1="40" y1="130" x2="160" y2="130" stroke="#1a1a1a" stroke-width="2"/></svg>`,
+    
+    Steering: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="steer${uid}"><stop offset="0%" style="stop-color:#666;stop-opacity:1" /><stop offset="100%" style="stop-color:#222;stop-opacity:1" /></radialGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><circle cx="100" cy="100" r="60" fill="url(#steer${uid})" stroke="#555" stroke-width="2"/><circle cx="100" cy="100" r="50" fill="none" stroke="#777" stroke-width="4"/><circle cx="100" cy="100" r="40" fill="none" stroke="#999" stroke-width="2"/><circle cx="100" cy="100" r="12" fill="#444" stroke="#777" stroke-width="2"/><line x1="100" y1="85" x2="100" y2="65" stroke="#888" stroke-width="3"/></svg>`,
+    
+    Body: `<svg viewBox="0 0 200 200" xmlns="https://in.pinterest.com/pin/703756165187509/"><defs><linearGradient id="body${uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#44EEFF;stop-opacity:1" /><stop offset="100%" style="stop-color:#00AADD;stop-opacity:1" /></linearGradient></defs><rect width="200" height="200" fill="#1a1a1a"/><path d="M 60 120 L 80 60 L 120 60 L 140 120 Z" fill="url(#body${uid})" stroke="#333" stroke-width="2"/><rect x="75" y="70" width="20" height="25" fill="#3333AA" stroke="#555" stroke-width="1" rx="2"/><rect x="105" y="70" width="20" height="25" fill="#3333AA" stroke="#555" stroke-width="1" rx="2"/><line x1="60" y1="120" x2="140" y2="120" stroke="#777" stroke-width="3"/></svg>`
+  };
+  return svgs[category] || svgs.Engine;
+}
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById(`section-${name}`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => {
+    const t = b.textContent.toLowerCase();
+    if (name === 'shop' && t.includes('shop')) b.classList.add('active');
+    if (name === 'orders' && t.includes('orders')) b.classList.add('active');
+    if (name === 'profile' && t.includes('profile')) b.classList.add('active');
+  });
+  const titles = { shop: 'Shop Parts', orders: 'My Orders', profile: 'My Profile' };
+  document.getElementById('pageHeading').textContent = titles[name];
+  if (name === 'orders') loadMyOrders();
+}
+
+// ===== SHOP =====
+async function loadShop() {
+  document.getElementById('shopLoader').style.display = 'flex';
+  document.getElementById('productsGrid').innerHTML = '';
+
+  if (isDemoMode()) {
+    shopProducts = DEMO_DATA.products;
+  } else {
+    const data = await apiFetch('/products?limit=50');
+    shopProducts = data?.products || [];
+  }
+
+  document.getElementById('shopLoader').style.display = 'none';
+  renderProducts(shopProducts);
+}
+
+function setCatFilter(cat, btn) {
+  selectedCat = cat;
+  document.querySelectorAll('.category-pills .filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  filterShop();
+}
+
+function filterShop() {
+  const q = document.getElementById('shopSearch').value.toLowerCase();
+  const filtered = shopProducts.filter(p =>
+    (!selectedCat || p.category === selectedCat) &&
+    (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.brand?.toLowerCase().includes(q))
+  );
+  renderProducts(filtered);
+}
+
+function renderProducts(products) {
+  const grid = document.getElementById('productsGrid');
+  if (!products.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-magnifying-glass"></i><h3>No products found</h3><p>Try a different search or category</p></div>`;
+    return;
+  }
+  grid.innerHTML = products.map(p => {
+    const stockStatus = p.stock === 0 ? 'out' : p.stock <= p.minStock ? 'low' : 'good';
+    const stockColor = { out: 'var(--accent)', low: 'var(--orange)', good: 'var(--green)' }[stockStatus];
+    const stockText = { out: 'Out of Stock', low: `Low Stock (${p.stock} left)`, good: `In Stock (${p.stock})` }[stockStatus];
+    const imgHtml = p.image 
+      ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;display:block;">` 
+      : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:1rem;">${getPartImageSVG(p.category, p._id)}</div>`;
+    return `<div class="product-card" onclick="viewProduct('${p._id}')">
+      <div class="product-card-img" style="position:relative;overflow:hidden;background:linear-gradient(135deg,var(--bg-hover),var(--bg-card));display:flex;align-items:center;justify-content:center;">
+        ${imgHtml}
+        <span class="badge badge-gray" style="position:absolute;top:0.75rem;left:0.75rem">${p.category}</span>
+        ${p.stock === 0 ? '<span class="badge badge-red" style="position:absolute;top:0.75rem;right:0.75rem">Out of Stock</span>' : ''}
+      </div>
+      <div class="product-card-body">
+        <div class="product-card-name">${p.name}</div>
+        <div class="product-card-meta">
+          <span><i class="fas fa-tag"></i> ${p.brand}</span>
+          <span><i class="fas fa-barcode"></i> ${p.sku}</span>
+        </div>
+        <div class="product-card-price">${formatCurrency(p.price)}</div>
+        <div class="product-card-stock">
+          <span style="color:${stockColor}"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:0.3rem"></i>${stockText}</span>
+        </div>
+        <button class="btn btn-primary w-full" onclick="event.stopPropagation();addToCart('${p._id}','${p.name}','${p.sku}',${p.price},${p.stock})"
+          ${p.stock === 0 ? 'disabled style="opacity:0.5;cursor:not-allowed"' : ''}>
+          <i class="fas fa-cart-plus"></i> Add to Cart
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  // Stagger animation
+  grid.querySelectorAll('.product-card').forEach((card, i) => {
+    card.style.opacity = '0';
+    card.style.animation = `fadeInUp 0.4s ease ${i * 0.05}s forwards`;
+  });
+}
+
+function viewProduct(id) {
+  const p = shopProducts.find(p => p._id === id);
+  if (!p) return;
+  const stockStatus = p.stock === 0 ? 'out' : p.stock <= p.minStock ? 'low' : 'good';
+  document.getElementById('productModalTitle').textContent = p.name;
+  const imgHtml = p.image 
+    ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;">` 
+    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:1rem;">${getPartImageSVG(p.category, p._id)}</div>`;
+  document.getElementById('productModalContent').innerHTML = `
+    <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px">
+        <div style="height:250px;background:linear-gradient(135deg,var(--bg-hover),var(--bg-card));border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:4rem;color:var(--text-muted);overflow:hidden">
+          ${imgHtml}
+        </div>
+      </div>
+      <div style="flex:2;min-width:220px">
+        <div class="product-card-price">${formatCurrency(p.price)}</div>
+        <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem">Cost: ${formatCurrency(p.costPrice)} &nbsp;|&nbsp; Margin: ${Math.round(((p.price-p.costPrice)/p.price)*100)}%</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem">
+          <span class="badge badge-gray"><i class="fas fa-tag"></i>${p.brand}</span>
+          <span class="badge badge-gray"><i class="fas fa-barcode"></i>${p.sku}</span>
+          <span class="badge badge-blue">${p.category}</span>
+          <span class="badge ${stockStatus==='good'?'badge-green':stockStatus==='low'?'badge-orange':'badge-red'}">${p.stock} in stock</span>
+        </div>
+        ${p.compatibility?.length ? `<div style="margin-bottom:0.75rem"><div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem">Compatible with:</div><div style="font-size:0.8rem;color:var(--text-secondary)">${p.compatibility.join(', ')}</div></div>` : ''}
+        ${p.description ? `<div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1rem">${p.description}</div>` : ''}
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-primary" onclick="addToCart('${p._id}','${p.name}','${p.sku}',${p.price},${p.stock});closeModal('productModal')"
+            ${p.stock===0?'disabled style="opacity:0.5"':''}>
+            <i class="fas fa-cart-plus"></i> Add to Cart
+          </button>
+          <button class="btn btn-secondary" onclick="closeModal('productModal')">Close</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('productModal').classList.add('active');
+}
+
+// ===== CART =====
+function addToCart(id, name, sku, price, stock) {
+  if (stock === 0) return toast('This item is out of stock', 'error');
+  const existing = cart.find(c => c.id === id);
+  if (existing) {
+    if (existing.qty >= stock) return toast('Maximum available quantity added', 'warning');
+    existing.qty++;
+    toast(`${name} - quantity updated`, 'info');
+  } else {
+    cart.push({ id, name, sku, price, qty: 1, stock });
+    toast(`${name} added to cart`, 'success');
+  }
+  updateCartBadge();
+  renderCartSidebar();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  updateCartBadge();
+  renderCartSidebar();
+}
+
+function updateCartQty(id, delta) {
+  const item = cart.find(c => c.id === id);
+  if (!item) return;
+  item.qty = Math.max(1, Math.min(item.stock, item.qty + delta));
+  updateCartBadge();
+  renderCartSidebar();
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s, c) => s + c.qty, 0);
+  const badge = document.getElementById('cartBadge');
+  badge.textContent = total;
+  badge.style.display = total > 0 ? 'flex' : 'none';
+}
+
+function openCart() {
+  renderCartSidebar();
+  document.getElementById('cartSidebar').classList.add('open');
+  document.getElementById('cartOverlay').classList.add('show');
+}
+
+function closeCart() {
+  document.getElementById('cartSidebar').classList.remove('open');
+  document.getElementById('cartOverlay').classList.remove('show');
+}
+
+function renderCartSidebar() {
+  const body = document.getElementById('cartBody');
+  document.getElementById('cartCount').textContent = `${cart.length} item(s)`;
+
+  if (!cart.length) {
+    body.innerHTML = `<div class="empty-state" style="padding:3rem 1rem"><i class="fas fa-cart-shopping"></i><h3>Cart is empty</h3><p>Browse products and add items to cart</p><button class="btn btn-primary" onclick="closeCart();showSection('shop')"><i class="fas fa-shop"></i> Browse Parts</button></div>`;
+  } else {
+    body.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <div style="flex:1">
+          <div style="font-weight:500;font-size:0.875rem">${item.name}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">${formatCurrency(item.price)} each</div>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="updateCartQty('${item.id}',-1)">-</button>
+          <span class="qty-display">${item.qty}</span>
+          <button class="qty-btn" onclick="updateCartQty('${item.id}',1)">+</button>
+        </div>
+        <strong style="min-width:60px;text-align:right;color:var(--accent);font-size:0.875rem">${formatCurrency(item.price * item.qty)}</strong>
+        <button class="btn-icon btn" onclick="removeFromCart('${item.id}')" style="color:var(--accent)"><i class="fas fa-times"></i></button>
+      </div>
+    `).join('');
+  }
+
+  const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const tax = Math.round(subtotal * 0.18);
+  const shipping = subtotal > 2000 ? 0 : (cart.length ? 100 : 0);
+  document.getElementById('cSubtotal').textContent = formatCurrency(subtotal);
+  document.getElementById('cTax').textContent = formatCurrency(tax);
+  document.getElementById('cShipping').textContent = shipping === 0 ? 'Free' : formatCurrency(shipping);
+  document.getElementById('cTotal').textContent = formatCurrency(subtotal + tax + shipping);
+}
+
+function openCheckout() {
+  if (!cart.length) return toast('Cart is empty', 'error');
+  closeCart();
+
+  // Pre-fill user data
+  const user = getUser();
+  if (user) {
+    document.getElementById('coName').value = user.name || '';
+    document.getElementById('coEmail').value = user.email || '';
+    document.getElementById('coPhone').value = user.phone || '';
+  }
+
+  const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const tax = Math.round(subtotal * 0.18);
+  const shipping = subtotal > 2000 ? 0 : 100;
+
+  document.getElementById('checkoutItemsList').innerHTML = cart.map(c => `
+    <div style="display:flex;justify-content:space-between;padding:0.35rem 0;border-bottom:1px solid var(--border)">
+      <span>${c.name} x${c.qty}</span><span>${formatCurrency(c.price * c.qty)}</span>
+    </div>
+  `).join('') + `
+    <div style="display:flex;justify-content:space-between;padding:0.35rem 0;font-size:0.8rem;color:var(--text-muted)"><span>Tax</span><span>${formatCurrency(tax)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:0.35rem 0;font-size:0.8rem;color:var(--text-muted)"><span>Shipping</span><span>${shipping===0?'Free':formatCurrency(shipping)}</span></div>
+  `;
+  document.getElementById('checkoutTotal').textContent = formatCurrency(subtotal + tax + shipping);
+
+  document.getElementById('checkoutModal').classList.add('active');
+}
+
+async function placeOrder() {
+  const name = document.getElementById('coName').value.trim();
+  const email = document.getElementById('coEmail').value.trim();
+  if (!name || !email) return toast('Please fill your name and email', 'error');
+  if (!cart.length) return toast('Cart is empty', 'error');
+
+  const payload = {
+    customerName: name,
+    customerEmail: email,
+    customerPhone: document.getElementById('coPhone').value,
+    shippingAddress: {
+      street: document.getElementById('coStreet').value,
+      city: document.getElementById('coCity').value,
+      pincode: document.getElementById('coPincode').value
+    },
+    paymentMethod: document.getElementById('coPayment').value,
+    notes: document.getElementById('coNotes').value,
+    items: cart.map(c => ({ productId: c.id, quantity: c.qty }))
+  };
+
+  if (isDemoMode()) {
+    const subtotal = cart.reduce((s,c) => s + c.price * c.qty, 0);
+    const tax = Math.round(subtotal * 0.18);
+    const shipping = subtotal > 2000 ? 0 : 100;
+    
+    // Generate sequential order number
+    const orderNum = DEMO_DATA.orders.length + 1;
+    const newOrder = {
+      _id: 'o' + Date.now(),
+      orderNumber: 'ORD-' + String(orderNum).padStart(6, '0'),
+      customerName: name, 
+      customerEmail: email,
+      customerPhone: payload.customerPhone,
+      shippingAddress: payload.shippingAddress,
+      items: cart.map(c => ({ productName: c.name, productSku: c.sku, quantity: c.qty, price: c.price, total: c.price*c.qty })),
+      subtotal, 
+      tax, 
+      shipping, 
+      total: subtotal+tax+shipping,
+      status: 'pending', 
+      paymentMethod: payload.paymentMethod, 
+      paymentStatus: 'pending',
+      createdAt: new Date()
+    };
+    
+    DEMO_DATA.orders.unshift(newOrder);
+    // Update demo stats
+    DEMO_DATA.stats.totalOrders++;
+    DEMO_DATA.stats.totalRevenue += newOrder.total;
+    
+    cart = [];
+    updateCartBadge();
+    closeModal('checkoutModal');
+    toast(`✅ Order ${newOrder.orderNumber} placed successfully!`, 'success');
+    
+    // Reload my orders and update display
+    setTimeout(() => {
+      loadMyOrders();
+      showSection('orders');
+    }, 500);
+    return;
+  }
+
+  try {
+    const res = await apiFetch('/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    if (res?.success) {
+      cart = [];
+      updateCartBadge();
+      closeModal('checkoutModal');
+      toast(`✅ Order ${res.order.orderNumber} placed successfully!`, 'success');
+      
+      // Reload my orders to show the new order
+      setTimeout(() => {
+        loadMyOrders();
+        showSection('orders');
+      }, 500);
+    } else {
+      toast(res?.message || 'Failed to place order', 'error');
+    }
+  } catch (err) {
+    toast('Error placing order', 'error');
+    console.error(err);
+  }
+}
+
+// ===== MY ORDERS =====
+async function loadMyOrders() {
+  if (isDemoMode()) {
+    const user = getUser();
+    myOrders = DEMO_DATA.orders.filter(o => o.customerEmail === user?.email);
+    if (!myOrders.length) myOrders = DEMO_DATA.orders.slice(0, 3);
+  } else {
+    const data = await apiFetch('/orders');
+    myOrders = data?.orders || [];
+  }
+
+  const delivered = myOrders.filter(o => o.status === 'delivered').length;
+  const totalSpent = myOrders.reduce((s, o) => s + o.total, 0);
+  animateCounter(document.getElementById('myTotalOrders'), myOrders.length);
+  animateCounter(document.getElementById('myDelivered'), delivered);
+  document.getElementById('myTotalSpent').textContent = formatCurrency(totalSpent);
+
+  renderMyOrders(myOrders);
+}
+
+function filterMyOrders() {
+  const q = document.getElementById('myOrderSearch').value.toLowerCase();
+  renderMyOrders(myOrders.filter(o =>
+    !q || o.orderNumber.toLowerCase().includes(q) || o.status.toLowerCase().includes(q)
+  ));
+}
+
+function renderMyOrders(orders) {
+  const list = document.getElementById('myOrdersList');
+  if (!orders.length) {
+    list.innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i><h3>No orders yet</h3><p>Start shopping to place your first order</p><button class="btn btn-primary" onclick="showSection('shop')"><i class="fas fa-shop"></i> Start Shopping</button></div>`;
+    return;
+  }
+  list.innerHTML = orders.map(o => `
+    <div class="order-card">
+      <div class="order-card-header">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div>
+            <span style="font-family:var(--font-display);font-weight:700;color:var(--accent);font-size:1.2rem">${o.orderNumber}</span>
+            <span class="badge badge-gray" style="margin-left:0.75rem">${o.paymentMethod}</span>
+            ${statusBadge(o.status)}
+          </div>
+        </div>
+        <span style="color:var(--accent);font-weight:700;font-size:1.1rem">${formatCurrency(o.total)}</span>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:0.75rem 0;font-size:0.85rem">
+        <div>
+          <div style="color:var(--text-muted);font-size:0.75rem;margin-bottom:0.25rem">Placed On</div>
+          <div style="color:var(--text-secondary)">${formatDatetime(o.createdAt)}</div>
+        </div>
+        <div>
+          <div style="color:var(--text-muted);font-size:0.75rem;margin-bottom:0.25rem">Ship To</div>
+          <div style="color:var(--text-secondary)">${o.shippingAddress?.city || 'Not specified'}, ${o.shippingAddress?.pincode || ''}</div>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-hover);padding:0.75rem;border-radius:var(--radius-sm);margin:0.75rem 0">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.5rem">Items Ordered</div>
+        ${(o.items||[]).map(item => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;font-size:0.85rem;border-bottom:1px solid var(--border);color:var(--text-secondary)">
+            <span>
+              <i class="fas fa-cog" style="margin-right:0.35rem;color:var(--text-muted)"></i>
+              ${item.productName} <strong style="color:var(--text-primary)">× ${item.quantity}</strong>
+            </span>
+            <span style="color:var(--accent);font-weight:600">${formatCurrency(item.total || item.price * item.quantity)}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--text-muted);padding:0.5rem 0;border-top:1px solid var(--border)">
+        <div style="display:flex;gap:1rem">
+          <span>Subtotal: <strong style="color:var(--text-secondary)">${formatCurrency(o.subtotal)}</strong></span>
+          <span>Tax: <strong style="color:var(--text-secondary)">${formatCurrency(o.tax)}</strong></span>
+          <span>Shipping: <strong style="color:var(--text-secondary)">${formatCurrency(o.shipping)}</strong></span>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="viewOrderDetail('${o._id}')">
+          <i class="fas fa-info-circle"></i> Details
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function closeModal(id) {
+  document.getElementById(id)?.classList.remove('active');
+}
+
+function viewOrderDetail(id) {
+  const order = myOrders.find(o => o._id === id);
+  if (!order) return;
+  
+  document.getElementById('productModalTitle').textContent = `Order ${order.orderNumber}`;
+  document.getElementById('productModalContent').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div style="background:var(--bg-hover);padding:1rem;border-radius:var(--radius);display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.25rem">Order Number</div>
+          <div style="font-family:var(--font-display);font-weight:700;color:var(--accent);font-size:1.2rem">${order.orderNumber}</div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.25rem">Total Amount</div>
+          <div style="font-weight:700;color:var(--accent);font-size:1.2rem">${formatCurrency(order.total)}</div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.25rem">Order Status</div>
+          ${statusBadge(order.status)}
+        </div>
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.25rem">Payment Method</div>
+          <span class="badge badge-blue"><i class="fas fa-${order.paymentMethod === 'upi' ? 'mobile' : order.paymentMethod === 'card' ? 'credit-card' : 'money-bill'}"></i> ${order.paymentMethod}</span>
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:var(--radius);padding:1rem">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.75rem">Delivery Address</div>
+        <div style="font-weight:600;color:var(--text-primary)">${order.shippingAddress?.street || 'Not specified'}</div>
+        <div style="color:var(--text-secondary)">${order.shippingAddress?.city || '-'}, ${order.shippingAddress?.pincode || ''}</div>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:var(--radius);padding:1rem">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.75rem">Items in Order</div>
+        ${(order.items||[]).map(item => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:500">${item.productName}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted)">Quantity: ${item.quantity} × ${formatCurrency(item.price)}</div>
+            </div>
+            <strong style="color:var(--accent)">${formatCurrency(item.total || item.price * item.quantity)}</strong>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;display:flex;flex-direction:column;gap:0.4rem">
+        <div style="display:flex;justify-content:space-between;font-size:0.875rem">
+          <span style="color:var(--text-secondary)">Subtotal</span>
+          <span>${formatCurrency(order.subtotal)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.875rem">
+          <span style="color:var(--text-secondary)">Tax (18%)</span>
+          <span>${formatCurrency(order.tax)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.875rem">
+          <span style="color:var(--text-secondary)">Shipping Charges</span>
+          <span>${formatCurrency(order.shipping)}</span>
+        </div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1rem">
+          <span>Total</span>
+          <span style="color:var(--accent)">${formatCurrency(order.total)}</span>
+        </div>
+      </div>
+
+      <div style="font-size:0.8rem;color:var(--text-muted);padding:0.75rem;background:var(--bg-hover);border-radius:var(--radius)">
+        <div>Order ID: <code style="background:var(--border);padding:0.2rem 0.4rem;border-radius:3px">${order._id}</code></div>
+        <div>Placed on: ${formatDatetime(order.createdAt)}</div>
+        ${order.notes ? `<div>Notes: ${order.notes}</div>` : ''}
+      </div>
+
+      <button class="btn btn-secondary w-full" onclick="closeModal('productModal')">
+        <i class="fas fa-times"></i> Close
+      </button>
+    </div>
+  `;
+  document.getElementById('productModal').classList.add('active');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('active'); });
+});
+
+// Init
+loadShop();
+</script>
+</body>
+</html>

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' http://localhost:5000 https:; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' data: https://cdnjs.cloudflare.com; connect-src 'self' http://localhost:5000 http://127.0.0.1:5000; img-src 'self' data: https:;">
+  <title>AutoParts Pro - Car Spare Parts Analytics</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left panel */
+    .auth-left {
+      flex: 1;
+      background: var(--bg-secondary);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .auth-left::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 60% 60% at 20% 80%, rgba(230,57,70,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 80% 20%, rgba(67,97,238,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .brand-hero {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 3rem;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .brand-icon {
+      width: 56px; height: 56px;
+      background: var(--accent);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      color: white;
+      box-shadow: 0 0 40px var(--accent-glow);
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .brand-tagline {
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+    .hero-title span { color: var(--accent); }
+    .hero-desc {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 400px;
+    }
+
+    /* Feature cards */
+    .features-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+      position: relative;
+      z-index: 1;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 0.875rem 1rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: all var(--transition);
+    }
+    .feature-item:hover {
+      background: rgba(230,57,70,0.05);
+      border-color: rgba(230,57,70,0.3);
+      transform: translateX(6px);
+    }
+    .feature-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .feature-icon.red { background: var(--red-dim); color: var(--accent); }
+    .feature-icon.green { background: var(--green-dim); color: var(--green); }
+    .feature-icon.blue { background: var(--blue-dim); color: var(--blue); }
+    .feature-icon.gold { background: rgba(244,162,97,0.15); color: var(--gold); }
+    .feature-text { font-size: 0.875rem; color: var(--text-secondary); }
+    .feature-text strong { color: var(--text-primary); display: block; font-size: 0.9rem; }
+
+    /* Background cars graphic */
+    .bg-graphic {
+      position: absolute;
+      bottom: -20px;
+      right: -40px;
+      opacity: 0.04;
+      font-size: 20rem;
+      transform: rotate(-15deg);
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(2px);
+    }
+
+    /* Right panel */
+    .auth-right {
+      width: 480px;
+      background: var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+      animation: fadeInUp 0.6s ease;
+    }
+    .auth-box-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .auth-box-title {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+    .auth-box-sub {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    /* Tabs */
+    .auth-tabs {
+      display: flex;
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 1.75rem;
+      border: 1px solid var(--border);
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 0.6rem;
+      text-align: center;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all var(--transition);
+      border: none;
+      background: none;
+    }
+    .auth-tab.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+
+    /* Role selector */
+    .role-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .role-card {
+      padding: 1rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: center;
+      transition: all var(--transition);
+      background: var(--bg-hover);
+    }
+    .role-card:hover { border-color: var(--border-light); }
+    .role-card.selected {
+      border-color: var(--accent);
+      background: var(--red-dim);
+    }
+    .role-card i { font-size: 1.5rem; display: block; margin-bottom: 0.4rem; }
+    .role-card.selected i { color: var(--accent); }
+    .role-card span { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+
+    /* Password toggle */
+    .pass-wrap { position: relative; }
+    .pass-toggle {
+      position: absolute;
+      right: 0.875rem;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      padding: 0.25rem;
+      transition: color var(--transition);
+    }
+    .pass-toggle:hover { color: var(--text-primary); }
+
+    /* Demo credentials */
+    .demo-creds {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.875rem 1rem;
+      margin-top: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .demo-creds strong { color: var(--text-primary); }
+    .cred-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.25rem 0;
+    }
+    .cred-copy {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.75rem;
+      background: none;
+      border: none;
+      text-decoration: underline;
+    }
+
+    /* Theme toggle at top */
+    .auth-top {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease;
+    }
+    .loading-overlay.hide { opacity: 0; pointer-events: none; }
+    .loading-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .loading-icon {
+      width: 72px; height: 72px;
+      background: var(--accent);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      color: white;
+      animation: pulse 1.5s infinite;
+      box-shadow: 0 0 60px var(--accent-glow);
+    }
+    .loading-text {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .loading-bar {
+      width: 200px; height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .loading-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: loadBar 1.5s ease forwards;
+    }
+    @keyframes loadBar {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @media (max-width: 900px) {
+      .auth-left { display: none; }
+      .auth-right { width: 100%; padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-brand">
+      <div class="loading-icon"><i class="fas fa-car-side"></i></div>
+      <div class="loading-text">AutoParts Pro</div>
+      <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+      <div class="loading-subtitle">Car Spare Parts Analytics</div>
+    </div>
+  </div>
+
+  <div class="auth-page">
+    <!-- Left Panel -->
+    <div class="auth-left">
+      <div class="brand-hero">
+        <div class="brand-logo">
+          <div class="brand-icon"><i class="fas fa-car-side"></i></div>
+          <div>
+            <div class="brand-name">AutoParts Pro</div>
+            <div class="brand-tagline">Analytics Platform</div>
+          </div>
+        </div>
+        <div class="hero-title">
+          Smart Analytics<br>for <span>Spare Parts</span><br>Business
+        </div>
+        <div class="hero-desc">
+          Real-time sales tracking, inventory management, and customer analytics — all in one powerful dashboard.
+        </div>
+      </div>
+
+      <div class="features-list stagger-children">
+        <div class="feature-item">
+          <div class="feature-icon red"><i class="fas fa-chart-line"></i></div>
+          <div class="feature-text">
+            <strong>Live Sales Analytics</strong>
+            Real-time charts with animated growth indicators
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon green"><i class="fas fa-boxes-stacked"></i></div>
+          <div class="feature-text">
+            <strong>Inventory Management</strong>
+            Track stock levels and get low-stock alerts
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon blue"><i class="fas fa-users"></i></div>
+          <div class="feature-text">
+            <strong>Customer Orders</strong>
+            Manage orders from placement to delivery
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon gold"><i class="fas fa-shield-halved"></i></div>
+          <div class="feature-text">
+            <strong>Role-Based Access</strong>
+            Admin & Customer portals with secure JWT auth
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-graphic"><i class="fas fa-car"></i></div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="auth-right">
+      <div class="auth-top">
+        <i class="fas fa-sun auth-icon-sm"></i>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme"></button>
+        <i class="fas fa-moon auth-icon-sm"></i>
+      </div>
+
+      <div class="auth-box">
+        <div class="auth-box-header">
+          <h1 class="auth-box-title" id="authTitle">Welcome Back</h1>
+          <p class="auth-box-sub" id="authSub">Sign in to your account</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+          <button class="auth-tab" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm">
+          <div class="form-col-gap">
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-envelope icon-left-margin"></i>Email Address</label>
+              <input type="email" id="loginEmail" class="input" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-lock icon-left-margin"></i>Password</label>
+              <div class="pass-wrap">
+                <input type="password" id="loginPass" class="input pass-input-padding" placeholder="Enter your password">
+                <button class="pass-toggle" onclick="togglePass('loginPass', this)" title="Toggle password visibility"><i class="fas fa-eye"></i></button>
+              </div>
+            </div>
+            <div class="flex-end">
+              <a href="#" class="forgot-link">Forgot password?</a>
+            </div>
+            <button class="btn btn-primary btn-lg w-full" onclick="handleLogin()" id="loginBtn">
+              <i class="fas fa-arrow-right-to-bracket"></i> Sign In
+            </button>
+          </div>
+
+          <!-- Demo Credentials -->
+          <div class="demo-creds">
+            <div class="demo-header">
+              <i class="fas fa-circle-info demo-info-icon"></i>
+              Demo Credentials
+            </div>
+            <div class="cred-row">
+              <span><strong>Admin:</strong> admin@carparts.com / admin123</span>
+              <button class="cred-copy" onclick="fillCreds('admin@carparts.com','admin123')">Fill</button>
+            </div>
+            <div class="cred-row">
+              <span><strong>Customer:</strong> amit@gmail.com / customer123</span>
+              <button class="cred-copy" onclick="fillCreds('amit@gmail.com','customer123')">Fill</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" class="hidden">
+          <!-- Role Selector -->
+          <div class="form-group form-group-bottom-margin">
+            <label class="form-label">Register as</label>
+            <div class="role-selector">
+              <div class="role-card" onclick="selectRole('customer',this)" id="roleCustomer">
+                <i class="fas fa-user role-icon-customer"></i>
+                <span>Customer</span>
+              </div>
+              <div class="role-card" onclick="selectRole('admin',this)" id="roleAdmin">
+                <i class="fas fa-user-shield role-icon-admin"></i>
+                <span>Admin</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-col-gap">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="regName" class="input" placeholder="Your name">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="tel" id="regPhone" class="input" placeholder="+91 XXXXXXXXXX">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" id="regEmail" class="input" placeholder="Enter email">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">City</label>
+                <input type="text" id="regCity" class="input" placeholder="Your city">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="pass-wrap">
+                  <input type="password" id="regPass" class="input pass-input-padding" placeholder="Min 6 chars">
+                  <button class="pass-toggle" onclick="togglePass('regPass', this)" title="Toggle password visibility"><i class="fas fa-eye"></i></button>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg w-full" onclick="handleRegister()" id="registerBtn">
+              <i class="fas fa-user-plus"></i> Create Account
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let selectedRole = 'customer';
+
+    // Loading screen
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('loadingOverlay').classList.add('hide');
+      }, 1600);
+    });
+
+    // Check if already logged in
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (token && user) {
+      window.location.href = user.role === 'admin' ? '/pages/admin.html' : '/pages/dashboard.html';
+    }
+
+    // Theme
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('themeToggle').classList.toggle('active', !isDark);
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    }
+    // Load saved theme
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    if (savedTheme === 'light') document.getElementById('themeToggle').classList.add('active');
+
+    // Tab switching
+    function switchTab(tab) {
+      const tabs = document.querySelectorAll('.auth-tab');
+      tabs[0].classList.toggle('active', tab === 'login');
+      tabs[1].classList.toggle('active', tab === 'register');
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('authTitle').textContent = tab === 'login' ? 'Welcome Back' : 'Create Account';
+      document.getElementById('authSub').textContent = tab === 'login' ? 'Sign in to your account' : 'Join AutoParts Pro today';
+    }
+
+    function selectRole(role, el) {
+      selectedRole = role;
+      document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function togglePass(id, btn) {
+      const input = document.getElementById(id);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+      } else {
+        input.type = 'password';
+        btn.innerHTML = '<i class="fas fa-eye"></i>';
+      }
+    }
+
+    function fillCreds(email, pass) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPass').value = pass;
+      toast('Credentials filled!', 'success');
+    }
+
+    // Toast notification
+    function toast(msg, type = 'info') {
+      const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+      const colors = { success: 'var(--green)', error: 'var(--accent)', info: 'var(--blue)' };
+      const tc = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.innerHTML = `<i class="fas ${icons[type]}" style="color:${colors[type]};font-size:1.1rem"></i><span>${msg}</span>`;
+      tc.appendChild(t);
+      setTimeout(() => t.classList.add('show'), 10);
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3500);
+    }
+
+    function setLoading(btn, loading) {
+      btn.disabled = loading;
+      if (loading) btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px"></div> Please wait...';
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const btn = document.getElementById('loginBtn');
+
+      if (!email || !pass) return toast('Please fill all fields', 'error');
+
+      const origText = btn.innerHTML;
+      setLoading(btn, true);
+
+      // Mock login for demo
+      const demoUsers = {
+        'admin@carparts.com': { id: '1', name: 'Raj Kumar (Admin)', email: 'admin@carparts.com', role: 'admin' },
+        'amit@gmail.com': { id: '2', name: 'Amit Sharma', email: 'amit@gmail.com', role: 'customer' }
+      };
+
+      const demo = demoUsers[email];
+      if (demo && pass === (email.includes('admin') ? 'admin123' : 'customer123')) {
+        toast(`Welcome back, ${demo.name}!`, 'success');
+        localStorage.setItem('token', 'demo_token_' + Date.now());
+        localStorage.setItem('user', JSON.stringify(demo));
+        localStorage.setItem('demoMode', 'true');
+        setTimeout(() => {
+          window.location.href = demo.role === 'admin' ? '/pages/admin.html' : '/pages/dashboard.html';
+        }, 600);
+        return;
+      }
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3000);
+
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: pass }),
+          signal: controller.signal
+        });
+        clearTimeout(timeout);
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          localStorage.removeItem('demoMode');
+          toast(`Welcome back, ${data.user.name}!`, 'success');
+          setTimeout(() => {
+            window.location.href = data.user.role === 'admin' ? '/pages/admin.html' : '/pages/dashboard.html';
+          }, 600);
+        } else {
+          toast(data.message || 'Login failed', 'error');
+          btn.disabled = false;
+          btn.innerHTML = origText;
+        }
+      } catch (err) {
+        toast('Invalid credentials', 'error');
+        btn.disabled = false;
+        btn.innerHTML = origText;
+      }
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const phone = document.getElementById('regPhone').value.trim();
+      const city = document.getElementById('regCity').value.trim();
+      const btn = document.getElementById('registerBtn');
+
+      if (!name || !email || !pass) return toast('Please fill required fields', 'error');
+      if (pass.length < 6) return toast('Password must be at least 6 characters', 'error');
+
+      const origText = btn.innerHTML;
+      setLoading(btn, true);
+
+      try {
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password: pass, role: selectedRole, phone, city })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          toast('Account created successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = data.user.role === 'admin' ? '/pages/admin.html' : '/pages/dashboard.html';
+          }, 800);
+        } else {
+          toast(data.message || 'Registration failed', 'error');
+          btn.disabled = false;
+          btn.innerHTML = origText;
+        }
+      } catch {
+        toast('Server offline. Please start the backend server.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = origText;
+      }
+    }
+
+    // Enter key support
+    document.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const loginForm = !document.getElementById('loginForm').classList.contains('hidden');
+        if (loginForm) handleLogin();
+        else handleRegister();
+      }
+    });
+  </script>
+</body>
+</html>

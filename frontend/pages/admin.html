@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - AutoParts Pro</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.4s ease; }
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: white;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .product-img-placeholder {
+      width: 40px; height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-hover);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .inv-status-wrap { display: flex; flex-direction: column; gap: 0.25rem; }
+    .status-filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chart-row { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+    .chart-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media(max-width:1100px){ .chart-row{grid-template-columns:1fr;} .chart-row-3{grid-template-columns:1fr 1fr;} }
+    @media(max-width:700px){ .chart-row-3{grid-template-columns:1fr;} }
+    .quick-action {
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      padding: 1.25rem 1rem;
+      background: var(--bg-hover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .quick-action:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); }
+    .quick-action i { font-size: 1.5rem; }
+    .quick-actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+    @media(max-width:600px){ .quick-actions-grid{grid-template-columns:repeat(2,1fr);} }
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 0.875rem;
+      padding: 0.875rem 0; border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem; flex-shrink: 0;
+    }
+    .order-row-detail { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .inline-edit { display: flex; align-items: center; gap: 0.5rem; }
+    .inline-edit input {
+      width: 80px; padding: 0.3rem 0.5rem;
+      background: var(--bg-hover); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text-primary); font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-car-side"></i></div>
+      <div>
+        <div class="logo-text">AutoParts Pro</div>
+        <div class="logo-sub">Admin Panel</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-item active" onclick="showSection('analytics')">
+        <i class="fas fa-chart-line"></i> Analytics
+      </button>
+      <button class="nav-item" onclick="showSection('orders')">
+        <i class="fas fa-receipt"></i> Orders
+        <span class="nav-badge" id="pendingBadge">0</span>
+      </button>
+
+      <div class="nav-section-label">Management</div>
+      <button class="nav-item" onclick="showSection('products')">
+        <i class="fas fa-cog"></i> Products
+      </button>
+      <button class="nav-item" onclick="showSection('inventory')">
+        <i class="fas fa-boxes-stacked"></i> Inventory
+      </button>
+      <button class="nav-item" onclick="showSection('customers')">
+        <i class="fas fa-users"></i> Customers
+      </button>
+
+      <div class="nav-section-label">More</div>
+      <button class="nav-item" onclick="showSection('add-product')">
+        <i class="fas fa-plus-circle"></i> Add Product
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.875rem;">
+        <div class="avatar" id="adminAvatar">A</div>
+        <div>
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary)" id="adminName">Admin</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">Administrator</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()"></button>
+        <span style="font-size:0.75rem;color:var(--text-muted)">Theme</span>
+        <button class="btn btn-sm" onclick="logout()" style="margin-left:auto">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <div id="pageHeading" class="page-title" style="font-size:1.3rem">Analytics Dashboard</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button class="btn-icon btn tooltip" data-tip="Refresh" onclick="loadCurrentSection()"><i class="fas fa-rotate"></i></button>
+        <button class="btn-icon btn tooltip" data-tip="New Order" onclick="openOrderModal()">
+          <i class="fas fa-plus"></i>
+          <span class="notif-dot"></span>
+        </button>
+        <div class="avatar" id="topAvatar">A</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ===== ANALYTICS SECTION ===== -->
+      <section class="section active" id="section-analytics">
+        <!-- Stats Grid -->
+        <div class="stats-grid stagger-children" id="statsGrid">
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fas fa-indian-rupee-sign"></i></div>
+            <div class="stat-value" id="statRevenue">₹0</div>
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-change up" id="statRevenueGrowth"><i class="fas fa-arrow-trend-up"></i> +0%</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+            <div class="stat-value" id="statOrders">0</div>
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-change up"><i class="fas fa-arrow-trend-up"></i> This month</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="statCustomers">0</div>
+            <div class="stat-label">Customers</div>
+            <div class="stat-change up"><i class="fas fa-user-plus"></i> Active users</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-icon"><i class="fas fa-boxes-stacked"></i></div>
+            <div class="stat-value" id="statProducts">0</div>
+            <div class="stat-label">Products</div>
+            <div class="stat-change down" id="statLowStock"><i class="fas fa-triangle-exclamation"></i> 0 low stock</div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions-grid">
+          <div class="quick-action" onclick="openOrderModal()">
+            <i class="fas fa-plus-circle" style="color:var(--accent)"></i>New Order
+          </div>
+          <div class="quick-action" onclick="showSection('products')">
+            <i class="fas fa-cog" style="color:var(--blue)"></i>Products
+          </div>
+          <div class="quick-action" onclick="showSection('inventory')">
+            <i class="fas fa-boxes-stacked" style="color:var(--green)"></i>Inventory
+          </div>
+          <div class="quick-action" onclick="showSection('customers')">
+            <i class="fas fa-users" style="color:var(--gold)"></i>Customers
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="chart-row">
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title"><i class="fas fa-chart-line" style="color:var(--accent);margin-right:0.5rem"></i>Monthly Sales Revenue</span>
+              <div style="display:flex;gap:0.5rem">
+                <button class="filter-chip active" onclick="switchSalesView('monthly',this)">Monthly</button>
+                <button class="filter-chip" onclick="switchSalesView('weekly',this)">Weekly</button>
+              </div>
+            </div>
+            <div style="height:260px;position:relative">
+              <canvas id="salesLineChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title"><i class="fas fa-chart-pie" style="color:var(--blue);margin-right:0.5rem"></i>Order Status</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:1.5rem">
+              <div style="flex:1;height:200px;position:relative">
+                <canvas id="orderDonutChart"></canvas>
+              </div>
+              <div class="donut-legend" id="orderStatusLegend" style="min-width:120px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="chart-row">
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title"><i class="fas fa-chart-bar" style="color:var(--green);margin-right:0.5rem"></i>Sales by Category</span>
+            </div>
+            <div style="height:240px;position:relative">
+              <canvas id="categoryBarChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title"><i class="fas fa-trophy" style="color:var(--gold);margin-right:0.5rem"></i>Top Products</span>
+            </div>
+            <div id="topProductsList" style="display:flex;flex-direction:column;gap:0.75rem;max-height:240px;overflow-y:auto"></div>
+          </div>
+        </div>
+
+        <!-- Recent Orders & Activity -->
+        <div class="chart-row">
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title">Recent Orders</span>
+              <button class="btn btn-sm btn-secondary" onclick="showSection('orders')">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="recentOrdersTable">
+                <thead><tr>
+                  <th>Order #</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th>
+                </tr></thead>
+                <tbody id="recentOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="section-title"><i class="fas fa-bolt" style="color:var(--orange);margin-right:0.5rem"></i>Live Activity</span>
+            </div>
+            <div id="activityFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ORDERS SECTION ===== -->
+      <section class="section" id="section-orders">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem">
+          <h2 class="page-title">Orders Management</h2>
+          <button class="btn btn-primary" onclick="openOrderModal()">
+            <i class="fas fa-plus"></i> New Order
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem">
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center">
+            <div class="search-bar" style="max-width:300px">
+              <i class="fas fa-search"></i>
+              <input type="text" class="input" placeholder="Search orders..." id="orderSearch" oninput="filterOrders()">
+            </div>
+            <select class="select" style="width:auto" id="orderStatusFilter" onchange="filterOrders()">
+              <option value="">All Status</option>
+              <option>pending</option><option>confirmed</option><option>processing</option>
+              <option>shipped</option><option>delivered</option><option>cancelled</option>
+            </select>
+            <select class="select" style="width:auto" id="orderPayFilter" onchange="filterOrders()">
+              <option value="">Payment</option>
+              <option>cash</option><option>upi</option><option>card</option><option>netbanking</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Order #</th><th>Customer</th><th>Items</th><th>Total</th>
+                <th>Payment</th><th>Status</th><th>Date</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+          <div id="ordersPagination" class="pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===== PRODUCTS SECTION ===== -->
+      <section class="section" id="section-products">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem">
+          <h2 class="page-title">Products</h2>
+          <button class="btn btn-primary" onclick="showSection('add-product')">
+            <i class="fas fa-plus"></i> Add Product
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem">
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+            <div class="search-bar" style="max-width:280px">
+              <i class="fas fa-search"></i>
+              <input type="text" class="input" placeholder="Search products..." id="productSearch" oninput="filterProducts()">
+            </div>
+            <select class="select" style="width:auto" id="productCatFilter" onchange="filterProducts()">
+              <option value="">All Categories</option>
+              <option>Engine</option><option>Brakes</option><option>Suspension</option>
+              <option>Electrical</option><option>Body</option><option>Transmission</option>
+              <option>Exhaust</option><option>Cooling</option><option>Steering</option><option>Filters</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Product</th><th>SKU</th><th>Category</th><th>Price</th>
+                <th>Stock</th><th>Sold</th><th>Revenue</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== INVENTORY SECTION ===== -->
+      <section class="section" id="section-inventory">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem">
+          <h2 class="page-title">Inventory Management</h2>
+          <div style="display:flex;gap:0.75rem">
+            <div id="invSummaryBadges" style="display:flex;gap:0.5rem;align-items:center"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem">
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center">
+            <div class="search-bar" style="max-width:260px">
+              <i class="fas fa-search"></i>
+              <input type="text" class="input" placeholder="Search inventory..." id="invSearch" oninput="filterInventory()">
+            </div>
+            <div class="status-filter-bar" style="margin:0">
+              <button class="filter-chip active" onclick="setInvFilter('all',this)">All</button>
+              <button class="filter-chip" onclick="setInvFilter('low',this)"><i class="fas fa-triangle-exclamation"></i> Low Stock</button>
+              <button class="filter-chip" onclick="setInvFilter('out',this)"><i class="fas fa-ban"></i> Out of Stock</button>
+              <button class="filter-chip" onclick="setInvFilter('good',this)"><i class="fas fa-circle-check"></i> In Stock</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Product</th><th>Category</th><th>Brand</th>
+                <th>Current Stock</th><th>Min Stock</th><th>Status</th><th>Update Stock</th>
+              </tr></thead>
+              <tbody id="inventoryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CUSTOMERS SECTION ===== -->
+      <section class="section" id="section-customers">
+        <div style="margin-bottom:1.25rem">
+          <h2 class="page-title">Customers</h2>
+        </div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="search-bar" style="max-width:300px">
+            <i class="fas fa-search"></i>
+            <input type="text" class="input" placeholder="Search customers..." id="custSearch" oninput="filterCustomers()">
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Customer</th><th>Email</th><th>Phone</th><th>City</th>
+                <th>Orders</th><th>Total Spent</th><th>Joined</th>
+              </tr></thead>
+              <tbody id="customersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ADD PRODUCT SECTION ===== -->
+      <section class="section" id="section-add-product">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+          <h2 class="page-title">Add New Product</h2>
+          <button class="btn btn-secondary" onclick="showSection('products')"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div class="card" style="max-width:800px">
+          <div style="display:flex;flex-direction:column;gap:1.25rem">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Product Name *</label>
+                <input type="text" id="addName" class="input" placeholder="e.g. High Performance Brake Pads">
+              </div>
+              <div class="form-group">
+                <label class="form-label">SKU Code *</label>
+                <input type="text" id="addSku" class="input" placeholder="e.g. BRK-003">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Category *</label>
+                <select id="addCategory" class="select">
+                  <option value="">Select Category</option>
+                  <option>Engine</option><option>Brakes</option><option>Suspension</option>
+                  <option>Electrical</option><option>Body</option><option>Transmission</option>
+                  <option>Exhaust</option><option>Cooling</option><option>Steering</option><option>Filters</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Brand *</label>
+                <input type="text" id="addBrand" class="input" placeholder="e.g. Bosch, Brembo">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Selling Price (₹) *</label>
+                <input type="number" id="addPrice" class="input" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Cost Price (₹) *</label>
+                <input type="number" id="addCostPrice" class="input" placeholder="0">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Initial Stock *</label>
+                <input type="number" id="addStock" class="input" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Min Stock Alert</label>
+                <input type="number" id="addMinStock" class="input" placeholder="5" value="5">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Compatible Car Models</label>
+              <input type="text" id="addCompat" class="input" placeholder="Honda City, Maruti Swift, Hyundai i20 (comma separated)">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea id="addDesc" class="textarea" rows="3" placeholder="Product description..."></textarea>
+            </div>
+            <div style="display:flex;gap:0.75rem">
+              <button class="btn btn-primary btn-lg" onclick="submitProduct()">
+                <i class="fas fa-plus-circle"></i> Add Product
+              </button>
+              <button class="btn btn-secondary btn-lg" onclick="clearProductForm()">
+                <i class="fas fa-rotate-left"></i> Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="orderDetailModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h3 class="section-title" id="orderDetailTitle">Order Details</h3>
+      <button class="btn-icon btn" onclick="closeModal('orderDetailModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="orderDetailContent"></div>
+  </div>
+</div>
+
+<!-- New Order Modal -->
+<div class="modal-overlay" id="newOrderModal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <h3 class="section-title"><i class="fas fa-plus-circle" style="color:var(--accent);margin-right:0.5rem"></i>Place New Order</h3>
+      <button class="btn-icon btn" onclick="closeModal('newOrderModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Customer Name *</label>
+          <input type="text" id="oName" class="input" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" id="oEmail" class="input" placeholder="Email address">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" id="oPhone" class="input" placeholder="+91 XXXXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select id="oPayment" class="select">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="card">Card</option>
+            <option value="netbanking">Net Banking</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Shipping Address</label>
+        <input type="text" id="oStreet" class="input" placeholder="Street / House No.">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City</label>
+          <input type="text" id="oCity" class="input" placeholder="City">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pincode</label>
+          <input type="text" id="oPincode" class="input" placeholder="Pincode">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Add Products</label>
+        <div class="order-product-search">
+          <input type="text" id="productSearchOrder" class="input" placeholder="Search and add products..." oninput="searchProductsForOrder(this.value)">
+          <div class="product-dropdown hidden" id="productDropdown"></div>
+        </div>
+      </div>
+      <div id="cartItems" style="display:flex;flex-direction:column;gap:0.5rem;min-height:40px"></div>
+      <div class="card" style="background:var(--bg-hover)" id="orderSummaryBox">
+        <div style="display:flex;flex-direction:column;gap:0.3rem;font-size:0.875rem">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Subtotal</span><span id="oSubtotal">₹0</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Tax (18%)</span><span id="oTax">₹0</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--text-secondary)">Shipping</span><span id="oShipping">₹0</span></div>
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1rem"><span>Total</span><span id="oTotal" style="color:var(--accent)">₹0</span></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea id="oNotes" class="textarea" rows="2" placeholder="Special instructions..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" onclick="submitOrder()">
+        <i class="fas fa-check-circle"></i> Place Order
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal-overlay" id="editProductModal">
+  <div class="modal" style="max-width:800px">
+    <div class="modal-header">
+      <h3 class="section-title">Edit Product</h3>
+      <button class="btn-icon btn" onclick="closeModal('editProductModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1.25rem;padding:1.5rem">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Product Name *</label>
+          <input type="text" id="editName" class="input" placeholder="e.g. High Performance Brake Pads">
+        </div>
+        <div class="form-group">
+          <label class="form-label">SKU Code *</label>
+          <input type="text" id="editSku" class="input" placeholder="e.g. BRK-003" readonly>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select id="editCategory" class="select">
+            <option value="">Select Category</option>
+            <option>Engine</option><option>Brakes</option><option>Suspension</option>
+            <option>Electrical</option><option>Body</option><option>Transmission</option>
+            <option>Exhaust</option><option>Cooling</option><option>Steering</option><option>Filters</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Brand *</label>
+          <input type="text" id="editBrand" class="input" placeholder="e.g. Bosch, Brembo">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Selling Price (₹) *</label>
+          <input type="number" id="editPrice" class="input" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cost Price (₹) *</label>
+          <input type="number" id="editCostPrice" class="input" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Current Stock</label>
+          <input type="number" id="editStock" class="input" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min Stock Alert</label>
+          <input type="number" id="editMinStock" class="input" placeholder="5" value="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Compatible Car Models</label>
+        <input type="text" id="editCompat" class="input" placeholder="Honda City, Maruti Swift, Hyundai i20 (comma separated)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="editDesc" class="textarea" rows="3" placeholder="Product description..."></textarea>
+      </div>
+      <div style="display:flex;gap:0.75rem">
+        <button class="btn btn-primary btn-lg" onclick="submitEditProduct()">
+          <i class="fas fa-save"></i> Save Changes
+        </button>
+        <button class="btn btn-secondary btn-lg" onclick="closeModal('editProductModal')">
+          <i class="fas fa-times"></i> Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/utils.js"></script>
+<script src="../js/charts.js"></script>
+<script>
+// Init
+initTheme();
+requireAuth('admin');
+const user = getUser();
+if (user) {
+  document.getElementById('adminName').textContent = user.name;
+  document.getElementById('adminAvatar').textContent = getInitials(user.name);
+  document.getElementById('topAvatar').textContent = getInitials(user.name);
+}
+
+let allOrders = [], allProducts = [], allCustomers = [];
+let invFilter = 'all';
+let cart = [];
+
+// Section routing
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById(`section-${name}`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name.replace('-',' ').toLowerCase())) b.classList.add('active');
+  });
+  const titles = { analytics: 'Analytics Dashboard', orders: 'Orders Management', products: 'Products', inventory: 'Inventory Management', customers: 'Customers', 'add-product': 'Add New Product' };
+  document.getElementById('pageHeading').textContent = titles[name] || name;
+  loadSection(name);
+}
+
+function loadCurrentSection() {
+  const active = document.querySelector('.section.active');
+  const id = active?.id?.replace('section-', '') || 'analytics';
+  loadSection(id);
+}
+
+function loadSection(name) {
+  if (name === 'analytics') loadAnalytics();
+  else if (name === 'orders') loadOrders();
+  else if (name === 'products') loadProducts();
+  else if (name === 'inventory') loadInventory();
+  else if (name === 'customers') loadCustomers();
+}
+
+// ===== ANALYTICS =====
+async function loadAnalytics() {
+  let stats, monthlySales, weeklySales, categorySales, orderStatus, topProducts, orders;
+
+  if (isDemoMode()) {
+    stats = DEMO_DATA.stats;
+    monthlySales = DEMO_DATA.monthlySales;
+    weeklySales = DEMO_DATA.weeklySales;
+    categorySales = DEMO_DATA.categorySales;
+    orderStatus = DEMO_DATA.orderStatus;
+    topProducts = DEMO_DATA.topProducts;
+    orders = DEMO_DATA.orders;
+  } else {
+    const [s, ms, ws, cs, os, tp, ord] = await Promise.all([
+      apiFetch('/analytics/dashboard'),
+      apiFetch('/analytics/monthly-sales'),
+      apiFetch('/analytics/weekly-sales'),
+      apiFetch('/analytics/category-sales'),
+      apiFetch('/analytics/order-status'),
+      apiFetch('/analytics/top-products'),
+      apiFetch('/orders?limit=6')
+    ]);
+    if (!s) { toast('Could not load analytics', 'error'); return; }
+    stats = s.stats;
+    monthlySales = ms?.salesData || [];
+    weeklySales = ws?.data || [];
+    categorySales = cs?.data || [];
+    orderStatus = os?.data || [];
+    topProducts = tp?.products || [];
+    orders = ord?.orders || [];
+  }
+
+  // Animate stats
+  document.getElementById('statRevenue').textContent = formatCurrency(stats.totalRevenue);
+  animateCounter(document.getElementById('statOrders'), stats.totalOrders);
+  animateCounter(document.getElementById('statCustomers'), stats.totalCustomers);
+  animateCounter(document.getElementById('statProducts'), stats.totalProducts);
+  document.getElementById('statRevenueGrowth').innerHTML = `<i class="fas fa-arrow-trend-${stats.revenueGrowth >= 0 ? 'up' : 'down'}" style="color:${stats.revenueGrowth >= 0 ? 'var(--green)' : 'var(--accent)'}"></i> ${stats.revenueGrowth}% vs last month`;
+  document.getElementById('statLowStock').innerHTML = `<i class="fas fa-triangle-exclamation"></i> ${stats.lowStockProducts || 0} low stock`;
+  document.getElementById('pendingBadge').textContent = stats.pendingOrders || 0;
+
+  // Charts
+  currentSalesView = 'monthly';
+  renderSalesChart(monthlySales, weeklySales);
+
+  // Donut chart
+  const donutColors = ['#e63946','#06d6a0','#4361ee','#f4a261','#fb8500','#9b5de5'];
+  createChart('orderDonutChart', 'donut',
+    orderStatus.map((d,i) => ({ label: d._id, value: d.count, color: donutColors[i] })),
+    { centerText: orderStatus.reduce((s,d)=>s+d.count,0), centerLabel: 'Orders' }
+  );
+
+  // Legend
+  const legend = document.getElementById('orderStatusLegend');
+  legend.innerHTML = orderStatus.map((d,i) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${donutColors[i]}"></div>
+      <span>${d._id}: <strong>${d.count}</strong></span>
+    </div>
+  `).join('');
+
+  // Category bar chart
+  const catColors = ['#e63946','#06d6a0','#4361ee','#f4a261','#fb8500','#9b5de5','#00b4d8','#f72585'];
+  createChart('categoryBarChart', 'bar',
+    categorySales.map((d,i) => ({ label: d._id.slice(0,5), value: d.revenue })),
+    { colors: catColors, formatY: v => v >= 1000 ? Math.floor(v/1000)+'K' : v }
+  );
+
+  // Top products
+  const tpList = document.getElementById('topProductsList');
+  tpList.innerHTML = topProducts.slice(0,6).map((p,i) => {
+    const pct = Math.round((p.totalSold / (topProducts[0]?.totalSold || 1)) * 100);
+    return `<div style="display:flex;flex-direction:column;gap:0.3rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.85rem">
+        <div style="display:flex;align-items:center;gap:0.5rem">
+          <span style="color:var(--text-muted);font-size:0.75rem;font-weight:700;width:16px">#${i+1}</span>
+          <span style="font-weight:500;color:var(--text-primary)">${p.name.length > 22 ? p.name.slice(0,22)+'…' : p.name}</span>
+        </div>
+        <span style="color:var(--accent);font-weight:600">${p.totalSold} sold</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${catColors[i%catColors.length]}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Recent Orders
+  const tbody = document.getElementById('recentOrdersBody');
+  const orderArr = isDemoMode() ? DEMO_DATA.orders : (orders || []);
+  tbody.innerHTML = orderArr.slice(0,6).map(o => `
+    <tr>
+      <td><span style="font-family:var(--font-display);font-weight:600;color:var(--accent)">${o.orderNumber}</span></td>
+      <td>${o.customerName}</td>
+      <td><strong>${formatCurrency(o.total)}</strong></td>
+      <td>${statusBadge(o.status)}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${timeAgo(o.createdAt)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem">No orders yet</td></tr>';
+
+  // Activity Feed
+  renderActivityFeed(orderArr);
+
+  // Store weekly for toggle
+  window._weeklySales = weeklySales;
+  window._monthlySales = monthlySales;
+}
+
+let currentSalesView = 'monthly';
+function renderSalesChart(monthly, weekly) {
+  const data = currentSalesView === 'monthly' ? monthly : weekly;
+  createChart('salesLineChart', 'line',
+    data.map(d => ({ label: d.label, value: d.revenue })),
+    { color: '#e63946', formatY: v => v >= 1000 ? '₹'+Math.floor(v/1000)+'K' : '₹'+v }
+  );
+}
+
+function switchSalesView(view, btn) {
+  currentSalesView = view;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderSalesChart(window._monthlySales || [], window._weeklySales || []);
+}
+
+function renderActivityFeed(orders) {
+  const feed = document.getElementById('activityFeed');
+  const icons = { delivered: ['fa-circle-check','var(--green)','green-dim'], pending: ['fa-clock','var(--orange)','orange-dim'], shipped: ['fa-truck','var(--gold)',''], processing: ['fa-gear','var(--blue)','blue-dim'], cancelled: ['fa-ban','var(--accent)','red-dim'], confirmed: ['fa-circle-check','var(--blue)','blue-dim'] };
+  feed.innerHTML = orders.slice(0,5).map(o => {
+    const [icon, color] = icons[o.status] || ['fa-circle','var(--text-muted)'];
+    return `<div class="activity-item">
+      <div class="activity-icon" style="background:${color}22;color:${color}"><i class="fas ${icon}"></i></div>
+      <div>
+        <div style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">${o.customerName}</div>
+        <div class="order-row-detail">${o.orderNumber} · ${formatCurrency(o.total)} · ${statusBadge(o.status)}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem">${timeAgo(o.createdAt)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== ORDERS =====
+async function loadOrders() {
+  if (isDemoMode()) {
+    allOrders = DEMO_DATA.orders;
+  } else {
+    const data = await apiFetch('/orders?limit=100');
+    allOrders = data?.orders || [];
+  }
+  renderOrders(allOrders);
+}
+
+function filterOrders() {
+  const q = document.getElementById('orderSearch').value.toLowerCase();
+  const s = document.getElementById('orderStatusFilter').value;
+  const p = document.getElementById('orderPayFilter').value;
+  renderOrders(allOrders.filter(o =>
+    (!q || o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.customerEmail.toLowerCase().includes(q)) &&
+    (!s || o.status === s) && (!p || o.paymentMethod === p)
+  ));
+}
+
+function renderOrders(orders) {
+  const tbody = document.getElementById('ordersTableBody');
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-receipt"></i><h3>No orders found</h3></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><span style="font-family:var(--font-display);font-weight:600;color:var(--accent);cursor:pointer" onclick="viewOrder('${o._id}')">${o.orderNumber}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+          <div class="avatar" style="width:28px;height:28px;font-size:0.7rem">${getInitials(o.customerName)}</div>
+          <div>
+            <div style="font-weight:500;font-size:0.875rem">${o.customerName}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted)">${o.customerEmail}</div>
+          </div>
+        </div>
+      </td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${o.items?.length || 0} item(s)</td>
+      <td><strong>${formatCurrency(o.total)}</strong></td>
+      <td><span class="badge badge-gray"><i class="fas fa-${o.paymentMethod === 'upi' ? 'mobile' : o.paymentMethod === 'card' ? 'credit-card' : 'money-bill'}"></i>${o.paymentMethod}</span></td>
+      <td>
+        <select class="select" style="width:130px;padding:0.3rem 0.5rem;font-size:0.8rem" onchange="updateOrderStatus('${o._id}', this.value)">
+          ${['pending','confirmed','processing','shipped','delivered','cancelled'].map(s => `<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${formatDate(o.createdAt)}</td>
+      <td>
+        <button class="btn-icon btn" onclick="viewOrder('${o._id}')" title="View Details"><i class="fas fa-eye"></i></button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function viewOrder(id) {
+  const order = allOrders.find(o => o._id === id);
+  if (!order) return;
+  document.getElementById('orderDetailTitle').textContent = `Order ${order.orderNumber}`;
+  document.getElementById('orderDetailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.25rem">Customer Name</div>
+        <div style="font-weight:600">${order.customerName}</div>
+        <div style="font-size:0.85rem;color:var(--text-secondary)">${order.customerEmail}</div>
+        <div style="font-size:0.85rem;color:var(--text-secondary)">${order.customerPhone || '-'}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.25rem">Shipping Address</div>
+        <div style="font-size:0.875rem;color:var(--text-secondary)">${order.shippingAddress?.street || '-'}</div>
+        <div style="font-size:0.875rem;color:var(--text-secondary)">${order.shippingAddress?.city || '-'}, ${order.shippingAddress?.pincode || ''}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem">Status</div>
+        ${statusBadge(order.status)}
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem">Payment</div>
+        <span class="badge badge-gray">${order.paymentMethod} · ${order.paymentStatus}</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="margin:1rem 0">
+      <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.75rem">Order Items</div>
+      ${(order.items||[]).map(item => `
+n        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-weight:500">${item.productName}</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">SKU: ${item.productSku || '-'} | Qty: ${item.quantity} × ${formatCurrency(item.price)}</div>
+          </div>
+          <strong>${formatCurrency(item.total)}</strong>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.4rem;padding:0.75rem;background:var(--bg-hover);border-radius:var(--radius-sm)">
+      <div style="display:flex;justify-content:space-between;font-size:0.875rem"><span style="color:var(--text-secondary)">Subtotal</span><span>${formatCurrency(order.subtotal)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.875rem"><span style="color:var(--text-secondary)">Tax</span><span>${formatCurrency(order.tax)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.875rem"><span style="color:var(--text-secondary)">Shipping</span><span>${formatCurrency(order.shipping)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1rem;border-top:1px solid var(--border);padding-top:0.5rem"><span>Total Amount</span><span style="color:var(--accent)">${formatCurrency(order.total)}</span></div>
+    </div>
+    <div style="margin-top:1rem;font-size:0.8rem;color:var(--text-muted)">
+      <div>Order ID: <code style="background:var(--bg-hover);padding:0.2rem 0.4rem;border-radius:3px">${order._id}</code></div>
+      <div>Placed: ${formatDatetime(order.createdAt)}</div>
+      ${order.notes ? `<div>Notes: ${order.notes}</div>` : ''}
+    </div>
+  `;
+  document.getElementById('orderDetailModal').classList.add('active');
+}
+
+async function updateOrderStatus(id, status) {
+  if (isDemoMode()) {
+    const o = allOrders.find(o => o._id === id);
+    if (o) { o.status = status; toast(`Status updated to ${status}`, 'success'); }
+    return;
+  }
+  const data = await apiFetch(`/orders/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
+  if (data?.success) toast(`Order status updated to ${status}`, 'success');
+}
+
+// ===== PRODUCTS =====
+async function loadProducts() {
+  if (isDemoMode()) {
+    allProducts = DEMO_DATA.products;
+  } else {
+    const data = await apiFetch('/products?limit=100');
+    allProducts = data?.products || [];
+  }
+  renderProducts(allProducts);
+}
+
+function filterProducts() {
+  const q = document.getElementById('productSearch').value.toLowerCase();
+  const c = document.getElementById('productCatFilter').value;
+  renderProducts(allProducts.filter(p =>
+    (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) &&
+    (!c || p.category === c)
+  ));
+}
+
+function renderProducts(products) {
+  const tbody = document.getElementById('productsTableBody');
+  if (!products.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-cog"></i><h3>No products found</h3></div></td></tr>`;
+    return;
+  }
+  const catIcons = { Engine:'fa-cog', Brakes:'fa-circle-stop', Suspension:'fa-arrows-up-down', Electrical:'fa-bolt', Body:'fa-car-side', Transmission:'fa-gear', Exhaust:'fa-wind', Cooling:'fa-temperature-low', Steering:'fa-steering-wheel', Filters:'fa-filter' };
+  tbody.innerHTML = products.map(p => {
+    const stockStatus = p.stock === 0 ? 'out' : p.stock <= p.minStock ? 'low' : 'good';
+    const stockBadge = stockStatus === 'out' ? 'badge-red' : stockStatus === 'low' ? 'badge-orange' : 'badge-green';
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="product-img-placeholder"><i class="fas ${catIcons[p.category]||'fa-cog'}"></i></div>
+          <div>
+            <div style="font-weight:500;font-size:0.875rem">${p.name}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted)">${p.brand}</div>
+          </div>
+        </div>
+      </td>
+      <td><code style="font-size:0.8rem;color:var(--blue);background:var(--blue-dim);padding:0.2rem 0.5rem;border-radius:4px">${p.sku}</code></td>
+      <td><span class="badge badge-gray">${p.category}</span></td>
+      <td><strong>${formatCurrency(p.price)}</strong></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.4rem">
+          <div class="stock-dot ${stockStatus}"></div>
+          <strong>${p.stock}</strong>
+        </div>
+        <span class="badge ${stockBadge}" style="font-size:0.65rem;margin-top:0.2rem">${stockStatus}</span>
+      </td>
+      <td><span style="color:var(--green);font-weight:600">${p.totalSold || 0}</span></td>
+      <td>${formatCurrency(p.revenue || p.price * (p.totalSold || 0))}</td>
+      <td>
+        <div style="display:flex;gap:0.4rem">
+          <button class="btn-icon btn tooltip" data-tip="Edit" onclick="editProductModal('${p._id}')"><i class="fas fa-pencil"></i></button>
+          <button class="btn-icon btn tooltip" data-tip="Delete" onclick="deleteProduct('${p._id}')" style="color:var(--accent)"><i class="fas fa-trash"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function editProductModal(id) {
+  const p = allProducts.find(p => p._id === id);
+  if (!p) return toast('Product not found', 'error');
+  
+  // Store the product ID for saving later
+  window.currentEditingProductId = id;
+  
+  // Populate form with current values
+  document.getElementById('editName').value = p.name;
+  document.getElementById('editSku').value = p.sku;
+  document.getElementById('editCategory').value = p.category;
+  document.getElementById('editBrand').value = p.brand;
+  document.getElementById('editPrice').value = p.price;
+  document.getElementById('editCostPrice').value = p.costPrice;
+  document.getElementById('editStock').value = p.stock;
+  document.getElementById('editMinStock').value = p.minStock || 5;
+  document.getElementById('editCompat').value = (p.compatibility || []).join(', ');
+  document.getElementById('editDesc').value = p.description || '';
+  
+  // Open modal
+  document.getElementById('editProductModal').classList.add('active');
+}
+
+async function submitEditProduct() {
+  const id = window.currentEditingProductId;
+  if (!id) return toast('Error: Product ID not found', 'error');
+  
+  const data = {
+    name: document.getElementById('editName').value.trim(),
+    category: document.getElementById('editCategory').value,
+    brand: document.getElementById('editBrand').value.trim(),
+    price: parseFloat(document.getElementById('editPrice').value),
+    costPrice: parseFloat(document.getElementById('editCostPrice').value),
+    stock: parseInt(document.getElementById('editStock').value),
+    minStock: parseInt(document.getElementById('editMinStock').value) || 5,
+    description: document.getElementById('editDesc').value,
+    compatibility: document.getElementById('editCompat').value.split(',').map(s => s.trim()).filter(Boolean),
+  };
+
+  if (!data.name || !data.category || !data.brand || !data.price || !data.costPrice) {
+    return toast('Please fill all required fields', 'error');
+  }
+
+  if (isDemoMode()) {
+    const p = allProducts.find(p => p._id === id);
+    if (p) {
+      Object.assign(p, data);
+      renderProducts(allProducts);
+      closeModal('editProductModal');
+      toast('Product updated (demo mode)', 'success');
+    }
+    return;
+  }
+
+  try {
+    const res = await apiFetch(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+    if (res?.success) {
+      closeModal('editProductModal');
+      loadProducts();
+      toast('Product updated successfully!', 'success');
+    } else {
+      toast(res?.message || 'Failed to update product', 'error');
+    }
+  } catch (err) {
+    toast('Error updating product', 'error');
+    console.error(err);
+  }
+}
+
+function deleteProduct(id) {
+  const product = allProducts.find(p => p._id === id);
+  if (!product) return toast('Product not found', 'error');
+  
+  if (!confirm(`Delete "${product.name}"? This action cannot be undone.`)) return;
+  
+  if (isDemoMode()) {
+    allProducts = allProducts.filter(p => p._id !== id);
+    renderProducts(allProducts);
+    toast('Product deleted (demo mode)', 'success');
+    return;
+  }
+  
+  apiFetch(`/products/${id}`, { method: 'DELETE' }).then(data => {
+    if (data?.success) {
+      loadProducts();
+      toast('Product deleted successfully', 'success');
+    } else {
+      toast(data?.message || 'Failed to delete product', 'error');
+    }
+  }).catch(err => {
+    toast('Error deleting product', 'error');
+    console.error(err);
+  });
+}
+
+// ===== INVENTORY =====
+async function loadInventory() {
+  let products;
+  if (isDemoMode()) {
+    products = DEMO_DATA.products;
+  } else {
+    const data = await apiFetch('/inventory?limit=100');
+    products = data?.products || [];
+  }
+
+  const out = products.filter(p => p.stock === 0).length;
+  const low = products.filter(p => p.stock > 0 && p.stock <= p.minStock).length;
+  const good = products.filter(p => p.stock > p.minStock).length;
+
+  document.getElementById('invSummaryBadges').innerHTML = `
+    <span class="badge badge-red"><i class="fas fa-ban"></i> ${out} Out</span>
+    <span class="badge badge-orange"><i class="fas fa-triangle-exclamation"></i> ${low} Low</span>
+    <span class="badge badge-green"><i class="fas fa-circle-check"></i> ${good} Good</span>
+  `;
+
+  window._allInventory = products;
+  renderInventory(products);
+}
+
+function setInvFilter(f, btn) {
+  invFilter = f;
+  document.querySelectorAll('#section-inventory .filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  filterInventory();
+}
+
+function filterInventory() {
+  const q = document.getElementById('invSearch').value.toLowerCase();
+  const products = (window._allInventory || []).filter(p => {
+    const matchQ = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+    if (invFilter === 'low') return matchQ && p.stock > 0 && p.stock <= p.minStock;
+    if (invFilter === 'out') return matchQ && p.stock === 0;
+    if (invFilter === 'good') return matchQ && p.stock > p.minStock;
+    return matchQ;
+  });
+  renderInventory(products);
+}
+
+function renderInventory(products) {
+  const tbody = document.getElementById('inventoryTableBody');
+  if (!products.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-boxes-stacked"></i><h3>No products found</h3></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = products.map(p => {
+    const pct = Math.min(100, Math.round((p.stock / Math.max(p.minStock * 3, p.stock)) * 100));
+    const status = p.stock === 0 ? 'out' : p.stock <= p.minStock ? 'low' : 'good';
+    const statusLabel = { out: '<span class="badge badge-red"><i class="fas fa-ban"></i> Out of Stock</span>', low: '<span class="badge badge-orange"><i class="fas fa-triangle-exclamation"></i> Low Stock</span>', good: '<span class="badge badge-green"><i class="fas fa-circle-check"></i> In Stock</span>' };
+    return `<tr>
+      <td>
+        <div style="font-weight:500">${p.name}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted)">${p.sku}</div>
+      </td>
+      <td><span class="badge badge-gray">${p.category}</span></td>
+      <td style="color:var(--text-secondary)">${p.brand}</td>
+      <td>
+        <div class="inv-status-wrap">
+          <strong style="font-size:1.1rem">${p.stock}</strong>
+          <div class="inv-bar-wrap">
+            <div class="inv-bar"><div class="inv-fill ${status}" style="width:${pct}%"></div></div>
+            <span style="font-size:0.75rem;color:var(--text-muted)">${pct}%</span>
+          </div>
+        </div>
+      </td>
+      <td style="color:var(--text-muted)">${p.minStock}</td>
+      <td>${statusLabel[status]}</td>
+      <td>
+        <div class="inline-edit">
+          <input type="number" id="stock_${p._id}" value="${p.stock}" min="0" placeholder="Stock">
+          <button class="btn btn-sm btn-success" onclick="updateStock('${p._id}')">
+            <i class="fas fa-check"></i>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateStock(id) {
+  const val = parseInt(document.getElementById(`stock_${id}`).value);
+  if (isNaN(val) || val < 0) return toast('Invalid stock value', 'error');
+  if (isDemoMode()) {
+    const p = (window._allInventory || []).find(p => p._id === id);
+    if (p) { p.stock = val; renderInventory(window._allInventory); toast('Stock updated (demo)', 'success'); }
+    return;
+  }
+  const data = await apiFetch(`/inventory/${id}/stock`, { method: 'PUT', body: JSON.stringify({ stock: val }) });
+  if (data?.success) { loadInventory(); toast('Stock updated', 'success'); }
+}
+
+// ===== CUSTOMERS =====
+async function loadCustomers() {
+  if (isDemoMode()) {
+    allCustomers = DEMO_DATA.customers;
+  } else {
+    const data = await apiFetch('/customers?limit=100');
+    allCustomers = data?.customers || [];
+  }
+  renderCustomers(allCustomers);
+}
+
+function filterCustomers() {
+  const q = document.getElementById('custSearch').value.toLowerCase();
+  renderCustomers(allCustomers.filter(c =>
+    !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)
+  ));
+}
+
+function renderCustomers(customers) {
+  const tbody = document.getElementById('customersTableBody');
+  if (!customers.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><h3>No customers found</h3></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = customers.map(c => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="avatar">${getInitials(c.name)}</div>
+          <span style="font-weight:500">${c.name}</span>
+        </div>
+      </td>
+      <td style="color:var(--text-secondary)">${c.email}</td>
+      <td style="color:var(--text-secondary)">${c.phone || '-'}</td>
+      <td><span class="badge badge-blue">${c.city || '-'}</span></td>
+      <td><strong>${c.totalOrders || 0}</strong></td>
+      <td style="color:var(--accent);font-weight:600">${formatCurrency(c.totalSpent || 0)}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${formatDate(c.createdAt)}</td>
+    </tr>
+  `).join('');
+}
+
+// ===== ADD PRODUCT =====
+async function submitProduct() {
+  const data = {
+    name: document.getElementById('addName').value.trim(),
+    sku: document.getElementById('addSku').value.trim(),
+    category: document.getElementById('addCategory').value,
+    brand: document.getElementById('addBrand').value.trim(),
+    price: parseFloat(document.getElementById('addPrice').value),
+    costPrice: parseFloat(document.getElementById('addCostPrice').value),
+    stock: parseInt(document.getElementById('addStock').value),
+    minStock: parseInt(document.getElementById('addMinStock').value) || 5,
+    description: document.getElementById('addDesc').value,
+    compatibility: document.getElementById('addCompat').value.split(',').map(s => s.trim()).filter(Boolean),
+  };
+
+  if (!data.name || !data.sku || !data.category || !data.brand || !data.price || !data.costPrice) {
+    return toast('Please fill all required fields', 'error');
+  }
+
+  if (isDemoMode()) {
+    DEMO_DATA.products.push({ ...data, _id: 'p' + Date.now(), totalSold: 0, isActive: true });
+    toast('Product added (demo mode)', 'success');
+    clearProductForm();
+    return;
+  }
+
+  const res = await apiFetch('/products', { method: 'POST', body: JSON.stringify(data) });
+  if (res?.success) { toast('Product added successfully!', 'success'); clearProductForm(); showSection('products'); }
+  else toast(res?.message || 'Failed to add product', 'error');
+}
+
+function clearProductForm() {
+  ['addName','addSku','addBrand','addPrice','addCostPrice','addStock','addCompat','addDesc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('addCategory').value = '';
+  document.getElementById('addMinStock').value = '5';
+}
+
+// ===== ORDER MODAL =====
+function openOrderModal() {
+  cart = [];
+  renderCart();
+  ['oName','oEmail','oPhone','oStreet','oCity','oPincode','oNotes','productSearchOrder'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('newOrderModal').classList.add('active');
+}
+
+let productSearchTimeout;
+function searchProductsForOrder(q) {
+  clearTimeout(productSearchTimeout);
+  const dd = document.getElementById('productDropdown');
+  if (!q) { dd.classList.add('hidden'); return; }
+  productSearchTimeout = setTimeout(() => {
+    const products = isDemoMode() ? DEMO_DATA.products : (window._allInventory || allProducts || []);
+    const filtered = products.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.sku.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+    if (!filtered.length) { dd.classList.add('hidden'); return; }
+    dd.innerHTML = filtered.map(p => `
+      <div class="product-option" onclick="addToCart('${p._id}','${p.name}','${p.sku}',${p.price},${p.stock})">
+        <div style="font-weight:500">${p.name}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted)">${p.sku} · ${formatCurrency(p.price)} · Stock: ${p.stock}</div>
+      </div>
+    `).join('');
+    dd.classList.remove('hidden');
+  }, 200);
+}
+
+function addToCart(id, name, sku, price, stock) {
+  document.getElementById('productDropdown').classList.add('hidden');
+  document.getElementById('productSearchOrder').value = '';
+  const existing = cart.find(c => c.id === id);
+  if (existing) {
+    if (existing.qty < stock) existing.qty++;
+    else return toast('Not enough stock', 'error');
+  } else {
+    if (stock === 0) return toast('Out of stock', 'error');
+    cart.push({ id, name, sku, price, qty: 1, stock });
+  }
+  renderCart();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  renderCart();
+}
+
+function updateCartQty(id, delta) {
+  const item = cart.find(c => c.id === id);
+  if (!item) return;
+  item.qty = Math.max(1, Math.min(item.stock, item.qty + delta));
+  renderCart();
+}
+
+function renderCart() {
+  const wrap = document.getElementById('cartItems');
+  if (!cart.length) {
+    wrap.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:1rem;font-size:0.875rem"><i class="fas fa-cart-shopping" style="margin-right:0.5rem"></i>No products added yet</div>`;
+  } else {
+    wrap.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <div style="flex:1">
+          <div style="font-weight:500;font-size:0.875rem">${item.name}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">${item.sku} · ${formatCurrency(item.price)} each</div>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="updateCartQty('${item.id}',-1)">-</button>
+          <span class="qty-display">${item.qty}</span>
+          <button class="qty-btn" onclick="updateCartQty('${item.id}',1)">+</button>
+        </div>
+        <strong style="min-width:60px;text-align:right;color:var(--accent)">${formatCurrency(item.price * item.qty)}</strong>
+        <button class="btn-icon btn" onclick="removeFromCart('${item.id}')" style="color:var(--accent)"><i class="fas fa-times"></i></button>
+      </div>
+    `).join('');
+  }
+
+  const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const tax = Math.round(subtotal * 0.18);
+  const shipping = subtotal > 2000 ? 0 : (cart.length ? 100 : 0);
+  const total = subtotal + tax + shipping;
+
+  document.getElementById('oSubtotal').textContent = formatCurrency(subtotal);
+  document.getElementById('oTax').textContent = formatCurrency(tax);
+  document.getElementById('oShipping').textContent = shipping === 0 ? 'Free' : formatCurrency(shipping);
+  document.getElementById('oTotal').textContent = formatCurrency(total);
+}
+
+async function submitOrder() {
+  if (!cart.length) return toast('Please add at least one product', 'error');
+  const name = document.getElementById('oName').value.trim();
+  const email = document.getElementById('oEmail').value.trim();
+  if (!name || !email) return toast('Please fill customer name and email', 'error');
+
+  const payload = {
+    customerName: name,
+    customerEmail: email,
+    customerPhone: document.getElementById('oPhone').value,
+    shippingAddress: {
+      street: document.getElementById('oStreet').value,
+      city: document.getElementById('oCity').value,
+      pincode: document.getElementById('oPincode').value
+    },
+    paymentMethod: document.getElementById('oPayment').value,
+    notes: document.getElementById('oNotes').value,
+    items: cart.map(c => ({ productId: c.id, quantity: c.qty }))
+  };
+
+  if (isDemoMode()) {
+    const subtotal = cart.reduce((s,c) => s + c.price * c.qty, 0);
+    const tax = Math.round(subtotal * 0.18);
+    const shipping = subtotal > 2000 ? 0 : 100;
+    const newOrder = {
+      _id: 'o' + Date.now(),
+      orderNumber: 'ORD-' + String(DEMO_DATA.orders.length + 1).padStart(6,'0'),
+      customerName: name, customerEmail: email,
+      customerPhone: payload.customerPhone,
+      shippingAddress: payload.shippingAddress,
+      items: cart.map(c => ({ productName: c.name, productSku: c.sku, quantity: c.qty, price: c.price, total: c.price * c.qty })),
+      subtotal, tax, shipping, total: subtotal + tax + shipping,
+      status: 'pending', paymentMethod: payload.paymentMethod, paymentStatus: 'pending',
+      createdAt: new Date()
+    };
+    DEMO_DATA.orders.unshift(newOrder);
+    closeModal('newOrderModal');
+    toast('Order placed successfully!', 'success');
+    loadOrders();
+    return;
+  }
+
+  const res = await apiFetch('/orders', { method: 'POST', body: JSON.stringify(payload) });
+  if (res?.success) {
+    closeModal('newOrderModal');
+    toast(`Order ${res.order.orderNumber} placed!`, 'success');
+    loadOrders();
+  } else {
+    toast(res?.message || 'Failed to place order', 'error');
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id)?.classList.remove('active');
+}
+
+// Click outside to close modals
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('active'); });
+});
+
+// Close product dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('.order-product-search')) {
+    document.getElementById('productDropdown')?.classList.add('hidden');
+  }
+});
+
+// Init
+loadAnalytics();
+</script>
+</body>
+</html>
